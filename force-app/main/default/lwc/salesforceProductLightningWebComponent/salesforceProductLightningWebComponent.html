@@ -1,0 +1,519 @@
+<template>
+    <div class="catalog-wrapper">
+
+        <!-- catalog views is hidden when detail is open -->
+        <template if:false={showDetailView}>
+
+            <!-- Header -->
+            <div class="catalog-header">
+                <div class="header-title-block">
+                    <span class="header-icon">&#9672;</span>
+                    <h1 class="header-title">Product Catalog</h1>
+                    <span class="product-count-badge">{totalFilteredCount} Products</span>
+                </div>
+
+                <!-- Search + Sort + Add Product Bar -->
+                <div class="toolbar">
+                    <div class="search-wrapper">
+                        <span class="search-icon">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                            </svg>
+                        </span>
+                        <input
+                            type="text"
+                            class="search-input"
+                            placeholder="Search products..."
+                            value={searchTerm}
+                            oninput={handleSearch}
+                        />
+                        <template if:true={searchTerm}>
+                            <button class="clear-btn" onclick={clearSearch} title="Clear search">&#10005;</button>
+                        </template>
+                    </div>
+
+                    <div class="sort-wrapper">
+                        <label class="sort-label">Sort by</label>
+                        <select class="sort-select" onchange={handleSort}>
+                            <option value="Name" selected={isSortName}>Name</option>
+                            <option value="Product_Price__c" selected={isSortPrice}>Price</option>
+                            <option value="ProductCode" selected={isSortCode}>Code</option>
+                        </select>
+                        <button class="sort-order-btn" onclick={toggleSortOrder} title="Toggle order">
+                            <template if:true={sortAsc}>
+                                &#8593; Asc
+                            </template>
+                            <template if:false={sortAsc}>
+                                &#8595; Desc
+                            </template>
+                        </button>
+                    </div>
+
+                    <!-- Add Product Button -->
+                    <button class="add-product-btn" onclick={openModal}>
+                        <span class="add-btn-icon">&#43;</span>
+                        Add Product
+                    </button>
+                </div>
+
+                <!-- ── Family Filter Tabs ── -->
+                <div class="family-tabs-wrapper">
+                    <template for:each={familyTabs} for:item="tab">
+                        <button
+                            key={tab.value}
+                            class={tab.cssClass}
+                            data-value={tab.value}
+                            onclick={handleFamilyTab}
+                        >
+                            {tab.label}
+                            <span class="tab-count">{tab.count}</span>
+                        </button>
+                    </template>
+
+                    <!-- Wishlist toggle tab -->
+                    <button class={wishlistTabClass} onclick={toggleWishlistView}>
+                        &#9829; Wishlist
+                        <span class="tab-count">{wishlistCount}</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- No results -->
+            <template if:true={noResults}>
+                <div class="no-results">
+                    <div class="no-results-icon">&#9664;&#9670;</div>
+                    <p class="no-results-title">
+                        <template if:true={showWishlistOnly}>No wishlist items yet</template>
+                        <template if:false={showWishlistOnly}>No products found</template>
+                    </p>
+                    <p class="no-results-sub">
+                        <template if:true={showWishlistOnly}>Click the &#9829; on any product card to save it here.</template>
+                        <template if:false={showWishlistOnly}>Try a different keyword or clear your search.</template>
+                    </p>
+                </div>
+            </template>
+
+            <!-- Product Grid -->
+            <template if:false={noResults}>
+                <div class="grid-container">
+                    <template for:each={paginatedProducts} for:item="product">
+                        <div key={product.Id} class="product-card">
+
+                            <div class="card-image-wrap">
+                                <img src={product.imageUrl} alt={product.Name} class="product-image" onerror={handleImgError}/>
+                                <div class="card-shine"></div>
+                                <span class="family-badge">{product.Family}</span>
+
+                                <!-- ── Wishlist Heart Button ── -->
+                                <button
+                                    class={product.heartClass}
+                                    data-id={product.Id}
+                                    onclick={toggleWishlist}
+                                    title="Add to Wishlist"
+                                >
+                                    &#9829;
+                                </button>
+                            </div>
+
+                            <div class="product-details">
+                                <!-- Product name will goes to record page via NavigationMixin -->
+                                <a
+                                    href={product.recordUrl}
+                                    onclick={handleProductClick}
+                                    data-id={product.Id}
+                                    class="product-name-link"
+                                    title={product.Name}
+                                >
+                                    {product.Name}
+                                </a>
+
+                                <div class="meta-row">
+                                    <span class="meta-label">Code</span>
+                                    <span class="meta-value code-chip">{product.ProductCode}</span>
+                                </div>
+
+                                <div class="price-row">
+                                    <span class="currency-sym">&#8377;</span>
+                                    <span class="price-value">{product.Product_Price__c}</span>
+                                </div>
+
+                                <div class="card-footer">
+                                    <span class={product.statusClass}>{product.statusLabel}</span>
+                                    <!-- View button → opens child detail component -->
+                                    <a
+                                        href={product.recordUrl}
+                                        onclick={handleViewClick}
+                                        data-id={product.Id}
+                                        class="view-btn"
+                                    >
+                                        View &#8594;
+                                    </a>
+                                </div>
+                            </div>
+
+                        </div>
+                    </template>
+                </div>
+            </template>
+
+            <!-- Pagination -->
+            <template if:false={noResults}>
+                <div class="pagination-bar">
+                    <button class="page-btn" onclick={goFirst} disabled={isFirstPage} title="First page">&#171;</button>
+                    <button class="page-btn" onclick={goPrev} disabled={isFirstPage} title="Previous">&#8249;</button>
+                    <span class="page-info">
+                        Page <strong>{currentPage}</strong> of <strong>{totalPages}</strong>
+                    </span>
+                    <button class="page-btn" onclick={goNext} disabled={isLastPage} title="Next">&#8250;</button>
+                    <button class="page-btn" onclick={goLast} disabled={isLastPage} title="Last page">&#187;</button>
+                    <span class="per-page-wrap">
+                        <select class="per-page-select" onchange={handlePageSizeChange}>
+                            <option value="4"  selected={isSize4}>4 / page</option>
+                            <option value="8"  selected={isSize8}>8 / page</option>
+                            <option value="12" selected={isSize12}>12 / page</option>
+                        </select>
+                    </span>
+                </div>
+            </template>
+
+            <!-- Error State -->
+            <template if:true={error}>
+                <div class="error-block">
+                    <span class="error-icon">&#9888;</span>
+                    <span>Unable to load products. Please try again.</span>
+                </div>
+            </template>
+
+        </template>
+        <!-- ── catalog view finished-->
+
+        <!-- ── DETAIL VIEW (child component) ── -->
+        <template if:true={showDetailView}>
+            <c-product-detail-view
+                product={selectedProduct}
+                onbacktolist={handleBackToList}
+            ></c-product-detail-view>
+        </template>
+
+    </div>
+
+    <!-- ── ADD PRODUCT MODAL (always available, outside the toggle) ── -->
+    <template if:true={isModalOpen}>
+        <div class="modal-backdrop" onclick={handleBackdropClick}>
+            <div class="modal-container" onclick={stopPropagation}>
+
+                <!-- Modal Header -->
+                <div class="modal-header">
+                    <div class="modal-header-left">
+                        <span class="modal-step-indicator">
+                            Step {currentStep} of 2
+                        </span>
+                        <h2 class="modal-title">
+                            <template if:true={isStep1}>
+                                &#9672; Product Details
+                            </template>
+                            <template if:true={isStep2}>
+                                &#9672; Upload Product Image
+                            </template>
+                        </h2>
+                    </div>
+                    <button class="modal-close-btn" onclick={closeModal} title="Close">&#10005;</button>
+                </div>
+
+                <!-- Step Progress Bar -->
+                <div class="modal-progress">
+                    <div class="progress-track">
+                        <div class={progressBarClass}></div>
+                    </div>
+                    <div class="progress-steps">
+                        <span class={step1LabelClass}>Details</span>
+                        <span class={step2LabelClass}>Image</span>
+                    </div>
+                </div>
+
+                <!-- Product Details Form -->
+                <template if:true={isStep1}>
+                    <div class="modal-body">
+                        <div class="form-group">
+                            <label class="form-label">Product Name <span class="required">*</span></label>
+                            <input
+                                type="text"
+                                class="form-input"
+                                placeholder="e.g. iPhone 15 Pro"
+                                data-field="Name"
+                                value={newProduct.Name}
+                                oninput={handleFormInput}
+                            />
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Product Code <span class="required">*</span></label>
+                                <input
+                                    type="text"
+                                    class="form-input"
+                                    placeholder="e.g. PROD-001"
+                                    data-field="ProductCode"
+                                    value={newProduct.ProductCode}
+                                    oninput={handleFormInput}
+                                />
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Price (&#8377;) <span class="required">*</span></label>
+                                <input
+                                    type="number"
+                                    class="form-input"
+                                    placeholder="e.g. 49999"
+                                    data-field="Product_Price__c"
+                                    value={newProduct.Product_Price__c}
+                                    oninput={handleFormInput}
+                                />
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Family</label>
+                                <input
+                                    type="text"
+                                    class="form-input"
+                                    placeholder="e.g. Electronics"
+                                    data-field="Family"
+                                    value={newProduct.Family}
+                                    oninput={handleFormInput}
+                                />
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Description</label>
+                                <input
+                                    type="text"
+                                    class="form-input"
+                                    placeholder="Short description"
+                                    data-field="Description"
+                                    value={newProduct.Description}
+                                    oninput={handleFormInput}
+                                />
+                            </div>
+                        </div>
+
+                        <template if:true={step1Error}>
+                            <div class="form-error">&#9888; {step1Error}</div>
+                        </template>
+                    </div>
+
+                    <div class="modal-footer">
+                        <button class="modal-btn-secondary" onclick={closeModal}>Cancel</button>
+                        <button class="modal-btn-primary" onclick={goToStep2}>
+                            Next: Upload Image &#8594;
+                        </button>
+                    </div>
+                </template>
+
+                <!-- Image Upload -->
+                <template if:true={isStep2}>
+                    <div class="modal-body">
+
+                        <div class="upload-zone" onclick={triggerFileInput}>
+                            <template if:false={uploadedFileName}>
+                                <div class="upload-icon">&#128444;</div>
+                                <p class="upload-title">Click to upload product image</p>
+                                <p class="upload-sub">PNG, JPG, GIF up to 5MB</p>
+                            </template>
+                            <template if:true={uploadedFileName}>
+                                <div class="upload-icon uploaded">&#10003;</div>
+                                <p class="upload-title uploaded-name">{uploadedFileName}</p>
+                                <p class="upload-sub">Click to change image</p>
+                            </template>
+                        </div>
+
+                        <input
+                            type="file"
+                            accept="image/*"
+                            class="hidden-file-input"
+                            onchange={handleFileChange}
+                            data-id="fileInput"
+                        />
+
+                        <template if:true={imagePreviewUrl}>
+                            <div class="image-preview-wrap">
+                                <img src={imagePreviewUrl} alt="Preview" class="image-preview" />
+                            </div>
+                        </template>
+
+                        <template if:true={step2Error}>
+                            <div class="form-error">&#9888; {step2Error}</div>
+                        </template>
+
+                        <template if:true={isSaving}>
+                            <div class="saving-indicator">
+                                <span class="spinner"></span>
+                                Creating product &amp; uploading image...
+                            </div>
+                        </template>
+                    </div>
+
+                    <div class="modal-footer">
+                        <button class="modal-btn-secondary" onclick={goBackToStep1} disabled={isSaving}>
+                            &#8592; Back
+                        </button>
+                        <button class="modal-btn-primary" onclick={handleCreateProduct} disabled={isSaving}>
+                            <template if:false={isSaving}>
+                                &#10003; Create Product
+                            </template>
+                            <template if:true={isSaving}>
+                                Creating...
+                            </template>
+                        </button>
+                    </div>
+                </template>
+
+            </div>
+        </div>
+    </template>
+
+</template>
+
+
+
+
+
+<!-- <template>
+     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=DM+Sans:wght@400;500;600&display=swap"/> 
+    <div class="catalog-wrapper">
+
+    
+        <div class="catalog-header">
+            <div class="header-title-block">
+                <span class="header-icon">&#9672;</span>
+                <h1 class="header-title">Product Catalog</h1>
+                <span class="product-count-badge">{totalFilteredCount} Products</span>
+            </div>
+
+            
+            <div class="toolbar">
+                <div class="search-wrapper">
+                    <span class="search-icon">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                        </svg>
+                    </span>
+                    <input
+                        type="text"
+                        class="search-input"
+                        placeholder="Search products..."
+                        value={searchTerm}
+                        oninput={handleSearch}
+                    />
+                    <template if:true={searchTerm}>
+                        <button class="clear-btn" onclick={clearSearch} title="Clear search">&#10005;</button>
+                    </template>
+                </div>
+
+                <div class="sort-wrapper">
+                    <label class="sort-label">Sort by</label>
+                    <select class="sort-select" onchange={handleSort}>
+                        <option value="Name" selected={isSortName}>Name</option>
+                        <option value="Product_Price__c" selected={isSortPrice}>Price</option>
+                        <option value="ProductCode" selected={isSortCode}>Code</option>
+                    </select>
+                    <button class="sort-order-btn" onclick={toggleSortOrder} title="Toggle order">
+                        <template if:true={sortAsc}>
+                            &#8593; Asc
+                        </template>
+                        <template if:false={sortAsc}>
+                            &#8595; Desc
+                        </template>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+     
+        <template if:true={noResults}>
+            <div class="no-results">
+                <div class="no-results-icon">&#9664;&#9670;</div>
+                <p class="no-results-title">No products found</p>
+                <p class="no-results-sub">Try a different keyword or clear your search.</p>
+            </div>
+        </template>
+
+       
+        <template if:false={noResults}>
+            <div class="grid-container">
+                <template for:each={paginatedProducts} for:item="product">
+                    <div key={product.Id} class="product-card">
+
+                        <div class="card-image-wrap">
+                            <img src={product.DisplayUrl} alt={product.Name} class="product-image" onerror={handleImgError}/>
+                            <div class="card-shine"></div>
+                            <span class="family-badge">{product.Family}</span>
+                        </div>
+
+                        <div class="product-details">
+                            <a
+                                href={product.recordUrl}
+                                onclick={handleProductClick}
+                                data-id={product.Id}
+                                class="product-name-link"
+                                title={product.Name}
+                            >
+                                {product.Name}
+                            </a>
+
+                            <div class="meta-row">
+                                <span class="meta-label">Code</span>
+                                <span class="meta-value code-chip">{product.ProductCode}</span>
+                            </div>
+
+                            <div class="price-row">
+                                <span class="currency-sym">₹</span>
+                                <span class="price-value">{product.Product_Price__c}</span>
+                            </div>
+
+                            <div class="card-footer">
+                                <span class={product.statusClass}>{product.statusLabel}</span>
+                                <a
+                                    href={product.recordUrl}
+                                    onclick={handleProductClick}
+                                    data-id={product.Id}
+                                    class="view-btn"
+                                >
+                                    View &#8594;
+                                </a>
+                            </div>
+                        </div>
+
+                    </div>
+                </template>
+            </div>
+        </template>
+
+        
+        <template if:false={noResults}>
+            <div class="pagination-bar">
+                <button class="page-btn" onclick={goFirst} disabled={isFirstPage} title="First page">&#171;</button>
+                <button class="page-btn" onclick={goPrev} disabled={isFirstPage} title="Previous">&#8249;</button>
+
+                <span class="page-info">
+                    Page <strong>{currentPage}</strong> of <strong>{totalPages}</strong>
+                </span>
+
+                <button class="page-btn" onclick={goNext} disabled={isLastPage} title="Next">&#8250;</button>
+                <button class="page-btn" onclick={goLast} disabled={isLastPage} title="Last page">&#187;</button>
+
+                <span class="per-page-wrap">
+                    <select class="per-page-select" onchange={handlePageSizeChange}>
+                        <option value="4"  selected={isSize4}>4 / page</option>
+                        <option value="8"  selected={isSize8}>8 / page</option>
+                        <option value="12" selected={isSize12}>12 / page</option>
+                    </select>
+                </span>
+            </div>
+        </template>
+        <template if:true={error}>
+            <div class="error-block">
+                <span class="error-icon">&#9888;</span>
+                <span>Unable to load products. Please try again.</span>
+            </div>
+        </template>
+
+    </div>
+</template> -->

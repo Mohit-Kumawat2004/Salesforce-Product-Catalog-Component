@@ -1,0 +1,103 @@
+<template>
+    <div class="order-wrapper">
+
+        <!-- Header -->
+        <div class="order-header">
+            <button class="back-btn" onclick={handleBackToProduct}>
+                &#8592; Back to Product
+            </button>
+            <span class="order-header-label">Checkout</span>
+        </div>
+
+        <!-- ── ORDER SUMMARY SCREEN ── -->
+        <template if:true={showSummary}>
+            <div class="order-body">
+
+                <!-- Step labels: Address -> Summary -> Payment -->
+                <div class="checkout-steps">
+                    <span class="step done">1. Address</span>
+                    <span class="step-divider">&#8212;</span>
+                    <span class="step active">2. Order Summary</span>
+                    <span class="step-divider">&#8212;</span>
+                    <span class="step">3. Payment</span>
+                </div>
+
+                <!-- Deliver To -->
+                <div class="section-card">
+                    <h3 class="section-title">Deliver To</h3>
+                    <p class="deliver-name">{userName}</p>
+                    <p class="deliver-address">{userAddress}</p>
+                </div>
+
+                <!-- Product Row -->
+                <div class="section-card">
+                    <h3 class="section-title">Order Item</h3>
+                    <div class="product-row">
+                        <img src={product.imageUrl} alt={product.Name} class="product-thumb" />
+                        <div class="product-row-info">
+                            <p class="product-row-name">{product.Name}</p>
+                            <p class="product-row-code">Code: {product.ProductCode}</p>
+
+                            <div class="qty-control">
+                                <button class="qty-btn" onclick={decreaseQty}>&#8722;</button>
+                                <span class="qty-value">{quantity}</span>
+                                <button class="qty-btn" onclick={increaseQty}>&#43;</button>
+                            </div>
+                        </div>
+                        <div class="product-row-price">
+                            &#8377;{mrpTotal}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Price Details -->
+                <div class="section-card">
+                    <h3 class="section-title">Price Details</h3>
+                    <div class="price-line">
+                        <span>MRP ({quantity} item)</span>
+                        <span>&#8377;{mrpTotal}</span>
+                    </div>
+                    <div class="price-line">
+                        <span>Fees</span>
+                        <span>&#8377;{fees}</span>
+                    </div>
+                    <div class="price-line discount-line">
+                        <span>Discount</span>
+                        <span>&#8722;&#8377;{discountAmount}</span>
+                    </div>
+                    <div class="price-line total-line">
+                        <span>Total Amount</span>
+                        <span>&#8377;{finalTotal}</span>
+                    </div>
+                </div>
+
+                <!-- Savings banner -->
+                <div class="savings-banner">
+                    &#127881; {savingsMessage}
+                </div>
+
+                <!-- Continue Button -->
+                <button class="continue-btn" onclick={handleContinue}>
+                    Continue &#8594;
+                </button>
+
+            </div>
+        </template>
+
+        <!-- ── SUCCESS SCREEN ── -->
+        <template if:false={showSummary}>
+            <div class="success-wrapper">
+                <div class="success-icon">&#10003;</div>
+                <h2 class="success-title">Order Placed Successfully!</h2>
+                <p class="success-sub">
+                    Your order for <strong>{product.Name}</strong> (Qty: {quantity}) has been confirmed.
+                </p>
+                <p class="success-amount">Total Paid: &#8377;{finalTotal}</p>
+                <button class="continue-btn" onclick={handleBackToList}>
+                    Back to Catalog
+                </button>
+            </div>
+        </template>
+
+    </div>
+</template>

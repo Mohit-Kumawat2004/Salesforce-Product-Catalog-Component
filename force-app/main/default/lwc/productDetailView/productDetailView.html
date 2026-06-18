@@ -1,0 +1,83 @@
+<template>
+    <div class="detail-wrapper">
+
+        <!-- Header bar (same dark ink style) -->
+        <div class="detail-header">
+            <button class="back-btn" onclick={handleBack}>
+                &#8592; Back to Catalog
+            </button>
+            <span class="detail-header-label">Product Detail</span>
+        </div>
+
+        <!-- Main content: either product detail or order summary (nested) -->
+        <template if:false={showOrderSummary}>
+            <div class="detail-body">
+
+                <!-- Left: Image -->
+                <div class="detail-image-wrap">
+                    <img src={product.imageUrl} alt={product.Name} class="detail-image" onerror={handleImgError} />
+                    <span class="family-badge">{product.Family}</span>
+                </div>
+
+                <!-- Right: Info -->
+                <div class="detail-info">
+
+                    <span class={product.statusClass}>{product.statusLabel}</span>
+
+                    <h1 class="detail-name">{product.Name}</h1>
+
+                    <div class="detail-price-row">
+                        <span class="detail-currency">&#8377;</span>
+                        <span class="detail-price">{product.Product_Price__c}</span>
+                    </div>
+
+                    <div class="detail-meta-grid">
+                        <div class="detail-meta-item">
+                            <span class="detail-meta-label">Product Code</span>
+                            <span class="detail-meta-value code-chip">{product.ProductCode}</span>
+                        </div>
+                        <div class="detail-meta-item">
+                            <span class="detail-meta-label">Family</span>
+                            <span class="detail-meta-value">{product.Family}</span>
+                        </div>
+                        <div class="detail-meta-item">
+                            <span class="detail-meta-label">Status</span>
+                            <span class="detail-meta-value">{product.statusLabel}</span>
+                        </div>
+                        <div class="detail-meta-item">
+                            <span class="detail-meta-label">Record ID</span>
+                            <span class="detail-meta-value code-chip">{product.Id}</span>
+                        </div>
+                    </div>
+
+                    <template if:true={product.Description}>
+                        <div class="detail-desc-block">
+                            <span class="detail-meta-label">Description</span>
+                            <p class="detail-desc">{product.Description}</p>
+                        </div>
+                    </template>
+
+                    <!-- CTA Buttons -->
+                    <div class="detail-cta-row">
+                        <button class="cta-btn cta-cart" onclick={handleAddToCart}>
+                            &#128722; Add to Cart
+                        </button>
+                        <button class="cta-btn cta-order" onclick={handleOrderNow}>
+                            &#9889; Order Now
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+        </template>
+
+        <template if:true={showOrderSummary}>
+            <c-order-summary
+                product={product}
+                onbacktolist={handleBack}
+                onbacktoproduct={handleBackFromOrderSummary}
+            ></c-order-summary>
+        </template>
+
+    </div>
+</template>
